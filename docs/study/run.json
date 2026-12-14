@@ -1,0 +1,70 @@
+{
+  "python": "3.12.10",
+  "torch": "2.12.0+cpu",
+  "numpy": "2.3.2",
+  "pandas": "2.3.1",
+  "system": "Windows",
+  "seconds": 0.5190666999988025,
+  "limit": 20,
+  "methods": {
+    "global": [
+      [],
+      false
+    ],
+    "size": [
+      [
+        "log_nodes"
+      ],
+      false
+    ],
+    "graph": [
+      [
+        "log_nodes",
+        "input_share",
+        "output_share",
+        "branch_share",
+        "log_depth",
+        "relative_depth",
+        "inversion_share",
+        "double_inversion"
+      ],
+      false
+    ],
+    "plain_cover": [
+      [],
+      true
+    ],
+    "cover": [
+      [
+        "log_nodes",
+        "input_share",
+        "output_share",
+        "branch_share",
+        "log_depth",
+        "relative_depth",
+        "inversion_share",
+        "double_inversion"
+      ],
+      true
+    ],
+    "unsigned": [
+      [
+        "log_nodes",
+        "input_share",
+        "output_share",
+        "branch_share",
+        "log_depth",
+        "relative_depth"
+      ],
+      false
+    ]
+  },
+  "sha256": {
+    "openabc_data/design_graphs.pt": "b0d7ad39f2ec492311b206ba804dab1f6483ef1a43126828d0f07f907967d87a",
+    "openabc_data/synthID2Vec.pickle": "708c84041266069f386dbf0cc2ce86402147851cd34ad034f7ee0f7152e6fef6",
+    "openabc_data/splits/set2/test.csv": "3ef3452d968dbbde1d51d0e5738361e58b672d8c2c72da99be6ff212dac8ecab",
+    "openabc_data/splits/set2/train.csv": "f6ad4af4f5880cd311c2b82d75605392d5f4db757afba4dac1287ec46b0e4cd2",
+    "openabc_data/splits/set2/val.csv": "8f57eed1ca7134b27502ce4aa4fb0945fb7bfb6e93e4bedb56b920d52158efbf",
+    "experiment.py": "6e5c2a464000712ba91275e495ad13557eda343b9ab2384f41b2f66ae14df54f"
+  }
+}

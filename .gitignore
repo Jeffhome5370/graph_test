@@ -10,3 +10,9 @@ venv/
 results/
 docs/.build/
 docs/preview/
+/tmp/
+/.codex/
+# Private roster for the course platform only.
+/members.txt
+/OpenABC-D-local.zip
+~$*.pptx

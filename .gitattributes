@@ -1,2 +1,6 @@
 # CSV files use the standard CRLF line endings produced by Python csv.writer.
 *.csv whitespace=cr-at-eol
+# Match the byte-level course audit on Windows.
+docs/graph-final-project-readme.tex text eol=lf
+docs/summary.json text eol=lf
+experiment.py text eol=lf

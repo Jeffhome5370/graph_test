@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>從電路圖挑選十條合成流程｜圖形理論期末專題</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="study/data.js"></script><script defer src="ranking.js"></script><script defer src="app.js"></script>
+</head>
+<body>
+<header><div class="wrap"><a class="brand" href="#home"><b>∧</b> AIG / 10</a>
+<nav><a href="#demo">互動示範</a><a href="#method">圖論方法</a><a href="#results">實驗結果</a><a href="#reproduce">重現</a></nav></div></header>
+<main id="home">
+<div class="dark"><div class="wrap hero">
+<div><small>GRAPH THEORY　 /　 OpenABC-D　 ·　 SET 2</small>
+<h1>從電路圖挑選<br><em>十條</em>合成流程</h1>
+<p>新電路有 1,500 條合成流程可選，卻只能試 10 條。借用結構相似電路的經驗，能讓 AND 閘數更接近最低值嗎？</p>
+<a class="cta" href="#demo">試選一組流程　↓</a> <a class="link" href="#results">查看研究結果</a></div>
+<figure><div id="cone"></div><figcaption><span id="coneName"></span><span>○ 反相邊　 ∧ AND 閘</span></figcaption>
+<div id="nodeInfo" aria-live="polite"></div></figure>
+</div></div>
+<noscript>請啟用 JavaScript 以操作離線示範與圖表。實驗數值亦可從頁尾下載。</noscript>
+<section class="wrap" id="demo">
+<small>01　 /　 互動示範</small>
+<h2>如果只能再試一次，結果會改變嗎？</h2>
+<p>選一個未見電路，逐步揭開推薦清單的實測結果。試試 <button class="inline" data-case="aes_xcrypt">aes_xcrypt 的第 8 次</button>，再看看 <button class="inline" data-case="tinyRocket">tinyRocket 的反例</button>。這裡重播資料集紀錄，不會即時呼叫 ABC。</p>
+<div class="controls">
+<label>測試電路<select id="design"></select></label>
+<label>推薦方法<select id="methodChoice"></select></label>
+<label class="budget">查詢預算 <output id="b"></output><input type="range" min="1" max="20" value="10" id="budget"></label>
+<button id="step">再試一條 ＋</button></div>
+<div class="replay"><div>
+<div id="score" aria-live="polite"></div><div id="steps"></div>
+<div class="muted">點選序號可查看該次流程。柱高代表比全庫最低值多出的 AND 閘數，綠色為目前最佳。</div>
+<div id="ops"></div>
+<details id="why" open><summary>為何推薦這一條？</summary><div id="reason"></div></details></div><aside>
+<h3 id="circuit"></h3><dl id="features"></dl>
+<h4>權重最高的參考電路</h4><div id="weights"></div>
+<a href="#home">看這個電路的實際局部圖 ↑</a></aside></div>
+</section>
+<div class="tint"><section class="wrap" id="method">
+<small>02　 /　 圖論方法</small><h2>哪些電路值得參考？</h2>
+<p>我們假設，訊號分支、路徑深度與反相模式相近的電路，可能偏好相似的合成流程。第二個假設是，清單中每條流程若能補足其他流程的弱點，有限次查詢就更有機會找到低閘數解。</p>
+<div class="columns"><article><h3>從有向無環圖取出八個特徵</h3>
+<p>AIG 的頂點分為輸入、輸出和雙輸入 AND 閘。原檔的邊由接收端指向來源端。程式先找出每個頂點的來源，再依訊號方向從輸入往輸出算深度。反相是邊的屬性，不另加一層。</p>
+<div class="formula">d(v) = 1 + max d(u)，u 為 v 的來源</div>
+<p>輸入深度為 0。依拓撲順序計算，每個輸出的深度就是到它的最長路徑邊數，取最大值 L。頁首從一條最長路徑上的 AND 閘展開上游三層，相同編號代表同一頂點。</p>
+<details><summary>查看八維特徵與距離定義</summary>
+<p>使用 ln(頂點數)、輸入與輸出占全圖比例、扇出至少 2 的 AND 占比、ln(1+L)、AND 平均深度除以 L、反相邊占比、兩個輸入都反相的 AND 占比。</p>
+<p>各維除以 14 個訓練電路的母體標準差（為零時用 1），取目標與參考電路逐維差值的平方平均 D。權重取 1/(1+D)，再正規化使總和為 1。</p></details></article>
+<article><h3>如何挑出互補的流程？</h3>
+<p>先按每個訓練電路的實測 AND 閘數由小到大排名，同分取平均名次，再除以 1,500 得到 r。這能避免大電路的閘數主導結果。直接排序法挑加權平均名次最小的流程。</p>
+<div class="formula">互補增益 = Σᵢ wᵢ max(0, mᵢ − rᵢ)</div>
+<p>互補法每次選增益最高的未選流程。mᵢ 是目前清單在第 i 個訓練電路上的最佳相對名次，初值為 1。已經表現很好的電路，留給下一條流程的改善空間就小。</p>
+<details><summary>為何這樣能增加多樣性？</summary><p>假設兩個電路等權，目前最佳名次比例為 0.01、0.50。候選甲為 0.01、0.25，乙為 0.30、0.02。甲的平均名次較好，但乙能把第二個電路改善 0.48，互補增益 0.24 勝過甲的 0.125。增益同分先比加權名次，再比流程編號，均取較小者。</p></details></article></div>
+<h3>資料如何分開？</h3><div class="split"><span>14 訓練</span><span>4 驗證</span><span>9 測試</span></div>
+<p>課程 set2 依電路切分，27 個初始圖共 981,199 個頂點與 1,718,292 條邊。每個電路共用相同的 1,500 條流程，每條 20 步。只從 14 個訓練電路學習排名與尺度，先排好全部清單才讀驗證和測試答案。驗證集獨立報告，沒有用它調參。</p>
+</section></div>
+<section class="wrap" id="results">
+<small>03　 /　 對照實驗</small><h2>互補選擇有幫助，圖加權的效果有限</h2>
+<p>主指標是相對差距，等於（已試流程的最低 AND 閘數 − 全庫最低值）除以全庫最低值，再乘 100%。每個電路等權，越低越好。全庫指該電路的 1,500 條已知流程。</p>
+<div class="chartGrid"><figure><h3>9 個測試電路的平均差距</h3><div id="chart"></div><div id="legend"></div></figure>
+<div><h3>試 10 條時的平均差距</h3><table><thead><tr><th>方法</th><th>驗證</th><th>測試</th></tr></thead><tbody id="summary"></tbody></table></div></div>
+<p class="muted">隨機基準為不放回抽樣的精確期望。其餘方法皆用相同訓練集、流程庫、查詢預算與評估方式。僅規模法只用 ln(頂點數)，無反相法移除最後兩維。</p>
+<div class="columns"><article><h3>對照一　固定選法，改變圖權重</h3>
+<p>直接排序時，從等權改成圖加權，平均差距由 0.3052% 升至 0.3331%，也高於僅規模的 0.3199%。移除反相特徵後為 0.3329%，差異很小。</p>
+<p>固定互補法後，圖加權從 0.2960% 降到 0.2910%，僅 2 勝、5 平、2 負。中位數反而從 0.0640% 升至 0.1887%。圖相似度的幫助取決於選法，第一個假設缺乏一致支持。</p></article>
+<article><h3>對照二　固定圖權重，改變選法</h3>
+<p>直接排序改為互補選擇，平均差距減少 0.0421 個百分點，6 勝、1 平、2 負。等權時也從 0.3052% 降到 0.2960%。這支持第二個假設，但限於本次預算。</p>
+<p>只能試 5 條時，圖加權互補法為 0.4519%，反而高於直接排序的 0.4246%。到了 20 條，等權互補法以 0.1866% 優於圖加權互補法的 0.2040%。</p></article></div>
+<details><summary>補充檢查　把九份圖加權互補清單交換給其他電路</summary>
+<p>看到初步差異很小後，我們固定每份清單的前 10 條，窮舉 9! = 362,880 種配對，含原配對。全部配對平均為 0.3065%，其中 118,098 種（32.54%）與原配對一樣好或更好。原配對不突出，不能把全部改善歸功於圖相似度。這是事後診斷，沒有用來選參數。</p></details>
+<h3>逐電路比較</h3>
+<div class="filters"><label>與圖加權互補法比較<select id="compare"></select></label>
+<label>查詢次數<select id="limit"></select></label></div><div class="scroll"><table><thead><tr><th>測試電路</th><th>全庫最低</th><th id="base"></th><th>圖加權互補</th><th>閘數差</th><th>相對差距¹</th></tr></thead><tbody id="byDesign"></tbody></table></div>
+<p id="tally"></p><p class="muted">¹ 圖加權互補法相對全庫最低值的差距。閘數差為圖加權互補減去比較法。點選電路名稱可重播。</p>
+</section>
+<div class="dark"><section class="wrap" id="failure">
+<small>04　 /　 案例與限制</small><h2>同樣試十次，為什麼有輸有贏？</h2>
+<div class="columns"><article><h3>aes_xcrypt　少了 78 個閘</h3><p>圖加權互補法在第 8 次選到 #1276，得到 42,077 個閘。等權互補法在第 11 次才選到它，前十次最佳為 42,155。把預算多加一次，這個優勢就消失了。</p><button class="inline" data-case="aes_xcrypt">重播第 8 次 ↗</button></article>
+<article><h3>tinyRocket　多了 77 個閘</h3><p>等權互補法首選 #622，直接命中全庫最低 40,809。圖加權直接排序在第 7 次也找到它，但互補法把它排出前十，最佳只到 40,886。訓練電路上的互補性無法保證新電路也受益。</p><button class="inline" data-case="tinyRocket">重播反例 ↗</button></article></div>
+<p>結論只涵蓋 9 個未見電路及固定流程庫。八個摘要值會遺失局部連線細節，方法也無法推薦從未量測的操作序列。AND 閘數未涵蓋面積、延遲或實際執行時間。下一步可在獨立電路上比較局部子圖特徵，並記錄每條流程的實際成本。</p>
+</section></div>
+<section class="wrap" id="reproduce"><small>05　 /　 重現與來源</small><h2>在本機重跑實驗</h2>
+<p>從專案根目錄執行以下指令，再開啟 docs/index.html。第三行只讀訓練答案和初始圖等推薦資料，列出前八條。最後一行更新圖表資料與紀錄。文字分析對應本次固定資料版本。</p>
+<pre>python -m pip install -r requirements.txt
+python dataset_tools/check_data.py
+python experiment.py --recommend aes_xcrypt --budget 8
+python experiment.py</pre>
+<div class="files"><a href="study/trials.csv" download>逐次查詢 CSV</a><a href="study/summary.csv" download>指標彙總 CSV</a><a href="study/features.csv" download>圖特徵 CSV</a><a href="study/weights.csv" download>權重 CSV</a><a href="study/pairing.json" download>配對檢查</a><a href="study/run.json" download>環境與雜湊</a></div>
+<h3>成員分工</h3><table><thead><tr><th>姓名</th><th>負責內容</th></tr></thead><tbody><tr><td></td><td></td></tr></tbody></table>
+<h3>AI 使用揭露</h3><p>OpenAI Codex（GPT-6）協助選題、設計對照、撰寫與執行程式、製作網頁、圖表、簡報及講稿。推薦演算法全程在本機運算，沒有呼叫語言模型。查核方式包括手算小圖、對照原始 CSV、重跑與瀏覽器操作測試。組員仍須親自核對結果與解釋。<a href="ai.md">提示詞、工具流程及成本紀錄</a></p>
+<h3>資料與參考文獻</h3>
+<p>Chowdhury、Tan、Karri、Garg（2021）。<a href="https://arxiv.org/abs/2110.11292">OpenABC-D: A Large-Scale Dataset For Machine Learning Guided Integrated Circuit Synthesis</a>，AIG 定義見 §1.1。<a href="https://zenodo.org/records/6399454">Zenodo 官方資料發布頁</a>（DOI 10.5281/zenodo.6399454）。</p>
+<p>使用課程提供的 OpenABC-D 子集與 dataset_tools 讀取及驗證工具。資料依 Zenodo 紀錄採 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>，本專題將其整理成圖特徵、名次及查詢結果。<a href="https://github.com/NYU-MLDA/OpenABC">OpenABC 官方程式</a>與 <a href="https://people.eecs.berkeley.edu/~alanmi/abc/">ABC</a> 為資料背景，本次未直接執行。全站圖表及局部圖由本專題依隨附資料製作，公式為本專題實作的最長路徑遞迴、加權選擇與評估定義。</p>
+</section></main><footer class="wrap">圖形理論期末專題　2026 <a href="#home">回到頂端 ↑</a></footer></body></html>

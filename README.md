@@ -1,3 +1,51 @@
+# 從電路圖挑選十條合成流程
+
+給一個未見過的初始 AIG，如何從 1,500 條已知流程挑出 10 條，讓其中最低的 AND 閘數接近整個流程庫的最低值？
+
+**直接開啟 [docs/index.html](docs/index.html)** 即可離線操作。保留同目錄的 CSS、JavaScript 和 `study/`。另有 [PowerPoint 簡報](presentation/OpenABC-D.pptx)、[30 分鐘展示與問答](presentation/demo.md)、[實驗方法](EXPERIMENT.md) 及 [AI 使用紀錄](docs/ai.md)。
+
+## 本機執行
+
+從專案根目錄使用 Python 3.12。已安裝依賴時，可略過安裝指令。所有研究程式皆在 CPU 執行。
+
+```bash
+python -m pip install -r requirements.txt
+python dataset_tools/check_data.py
+python experiment.py --recommend aes_xcrypt --method cover --budget 8
+python experiment.py
+```
+
+第三行不讀驗證或測試答案，應列出第八條 #1276。最後一行重建 [實驗紀錄](docs/study/)，重新整理展示頁即可載入。另存一份可用 `python experiment.py --out results/replay`。課程檔案含 pickle，請只載入可信的隨附資料。
+
+```bash
+python -m pip install -r requirements-dev.txt
+python -X utf8 -m pytest tests -q
+```
+
+若已安裝 Node.js，可另執行 `node tests/check_site.cjs`，比對瀏覽器演算法與 Python 產生的 1,560 步推薦和 140 筆測試平均值。瀏覽展示頁本身不需要 Node.js。
+
+## 主要結果
+
+課程 set2 固定 14 個訓練、4 個驗證與 9 個測試電路。每個電路試 10 條流程，表中是相對全庫最低 AND 閘數的差距，越小越好。
+
+| 方法 | 測試平均 | 測試中位數 |
+|---|---:|---:|
+| 隨機抽樣期望 | 0.4974% | 0.3717% |
+| 等權排序 | 0.3052% | 0.1383% |
+| 圖加權排序 | 0.3331% | 0.1383% |
+| 等權互補 | 0.2960% | 0.0640% |
+| 圖加權互補 | 0.2910% | 0.1887% |
+
+在固定圖權重下，互補選擇比直接排序有 6 勝、1 平、2 負。固定互補法後，圖加權相較等權只有 2 勝、5 平、2 負，中位數還變差。小樣本不足以支持圖加權普遍較好。可核對 [彙總表](docs/study/summary.csv) 及 [每次查詢紀錄](docs/study/trials.csv)。
+
+## 本機交件備忘
+
+根目錄的 `members.txt` 及 `url.txt` 已保留空白欄位。展示頁的成員分工也留空。公開前先由全組核對實驗、AI 揭露與分工，名單請單獨交給課程平台，勿把學號上傳到公開儲存庫。
+
+指定的根目錄 PDF 第 3 頁另列 **2026/12/17 中午 12:00 前先交名單**，12/23 19:00 前交網址和簡報。它寫的學期占比為 30%，下方課程 README 與 docs 版本為 40%。兩版不一致，請以課程最新公告為準。
+
+---
+
 # 圖形理論期末專題：電路圖與合成流程研究
 
 使用 OpenABC-D 資料，自訂預測、排序、推薦、搜尋或結構分析任務。**研究須實際使用圖的頂點、邊、路徑或子圖，說明圖論概念在方法或證據中的作用。**
