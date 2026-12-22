@@ -8,6 +8,7 @@ venv/
 *.log
 .pytest_cache/
 results/
+!docs/results/
 docs/.build/
 docs/preview/
 /tmp/
