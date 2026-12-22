@@ -1,5 +1,7 @@
 # 從電路圖挑選十條合成流程
 
+**12/21 新增實驗**　[結合電路圖與流程順序](docs/sequence/README.md) 將 9 個測試電路的平均差距從 0.2910% 降至 0.2428%。執行 `python sequence.py` 可重現。下方原始實驗、互動重播及簡報保留原版數值。
+
 給一個未見過的初始 AIG，如何從 1,500 條已知流程挑出 10 條，讓其中最低的 AND 閘數接近整個流程庫的最低值？
 
 **直接開啟 [docs/index.html](docs/index.html)** 即可離線操作。保留同目錄的 CSS、JavaScript 和 `study/`。另有 [PowerPoint 簡報](presentation/OpenABC-D.pptx)、[30 分鐘展示與問答](presentation/demo.md)、[實驗方法](EXPERIMENT.md) 及 [AI 使用紀錄](docs/ai.md)。
