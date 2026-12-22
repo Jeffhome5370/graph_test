@@ -1,148 +1,159 @@
 "use strict";
 const $ = id => document.getElementById(id);
-const {examples,weights,curves,random} = window.STUDY;
-const names = {cover:"圖加權互補",plain_cover:"等權互補",graph:"圖加權排序",global:"等權排序",
-               size:"僅規模排序",unsigned:"無反相排序",random:"隨機期望"};
+const {examples,means,methods} = window.STUDY;
 const designs = Object.keys(examples).filter(n=>examples[n].role==="test");
 const fmt = n=>n.toLocaleString("en-US");
 const pct = n=>n.toFixed(4)+"%";
-const best = (d,m,b)=>Math.min(...d.choices[m].slice(0,b).map(r=>r[1]));
-const gap = (d,m,b)=>100*(best(d,m,b)-d.optimum)/d.optimum;
-const options = (id,list)=>list.forEach(key=>$(id).add(new Option(names[key]||key,key)));
-options("design",designs);
-options("methodChoice",Object.keys(names).filter(k=>k!=="random"));
-options("compare",["plain_cover","graph","global","size","unsigned"]);
-options("limit",Array.from({length:20},(_,i)=>i+1));
-$("limit").value=10;
+const label = m=>methods[m].label;
+const GREEN="#1a8917", INK="#191919", GREY="#c9c9c9";
 
-// A real three-hop cone, unfolded so that shared sources retain their original ID.
-function schematic(name,root){
-  let paths="",nodes="";
-  function draw([id,type,depth,out,children],level,y){
-    const x=505-150*level;
-    children.forEach(([inv,child],i)=>{
-      const cy=y+(i?1:-1)*96/(2**level), stop=y+(i?1:-1)*9;
-      const color=inv?"#ffc082":"#92edc0";
-      paths+=`<path d="M${x-132} ${cy} H${x-94} Q${x-80} ${cy} ${x-80} ${cy+(i?-14:14)} V${stop+(i?10:-10)} Q${x-80} ${stop} ${x-70} ${stop} H${x-16}" stroke="${color}" fill="none" stroke-width="2"/>`;
-      if(inv)paths+=`<circle cx="${x-24}" cy="${stop}" r="5" fill="#102825" stroke="${color}" stroke-width="2"/>`;
-      draw(child,level+1,cy);
-    });
-    const label=`#${id}　${["輸入","輸出","AND"][type]}　深度 ${depth}　扇出 ${out}`;
-    nodes+=`<g tabindex="0" role="button" aria-label="${label}" transform="translate(${x} ${y})">
-      <circle r="18" fill="${level?"#163b34":"#a6f3c4"}" stroke="#a6f3c4" stroke-width="1.6"/>
-      <text y="6" text-anchor="middle" fill="${level?"white":"#102825"}" font-size="18">${type===0?"IN":"∧"}</text>
-      <text x="${level===3?-24:23}" text-anchor="${level===3?"end":"start"}" y="${level===3||!level?5:-8}" font-size="13" fill="#d0e9db">${id}</text></g>`;
-  }
-  draw(root,0,198);
-  $("cone").innerHTML=`<svg viewBox="-15 0 600 396" aria-label="訊號從左至右，橘線小圈表示反相">${paths+nodes}</svg>`;
-  $("coneName").textContent=name+"　訊號由左至右";
-  const all=$("cone").querySelectorAll("g");
-  all.forEach(el=>{
-    const show=()=>{$("nodeInfo").textContent=el.getAttribute("aria-label")};
-    el.onfocus=el.onmouseenter=el.onclick=show;
-    el.onkeydown=e=>{if(["Enter"," "].includes(e.key)){e.preventDefault();show()}};
+// Tooltip shared by both kinds of chart.
+function tip(event,text){
+  const el=$("tip");
+  el.textContent=text;
+  const x=Math.min(event.clientX+14,innerWidth-el.offsetWidth-10);
+  el.style.cssText=`left:${x}px;top:${event.clientY-50}px;opacity:1`;
+}
+const hideTip = ()=>{$("tip").style.opacity=0};
+
+// ---- 01 demo ----
+const icons = {
+  gates:'<path d="M12 8h14a18 18 0 0 1 0 36H12zM2 18h10M2 34h10M44 26h7"/>',
+  goal:'<circle cx="26" cy="26" r="21"/><circle cx="26" cy="26" r="11"/><circle cx="26" cy="26" r="2"/>',
+  path:'<circle cx="7" cy="42" r="5"/><circle cx="26" cy="26" r="5"/><circle cx="45" cy="10" r="5"/><path d="M11 38l11-9M30 23l11-9"/>'
+};
+function plot(id,method,b){
+  const d=examples[$("design").value], all=d.choices[method];
+  const best=Math.min(...all.slice(0,b).map(r=>r[1])), first=all.findIndex(r=>r[1]===best);
+  // Both sides share one scale per circuit, so heights compare directly.
+  const shown=["leftMethod","rightMethod"].flatMap(k=>d.choices[$(k).value].map(r=>r[1]));
+  const max=Math.max(1,...shown.map(y=>y-d.optimum)), base=310;
+  const Y=y=>base-250*(y-d.optimum)/max, w=440/20, top=Y(best), diff=best-d.optimum;
+  let svg=all.slice(0,b).map(([,y],i)=>{
+    const h=Math.max(base-Y(y),3);
+    return `<rect data-i="${i}" x="${i*w+2}" y="${base-h}" width="${w-4}" height="${h}" rx="3" fill="${i===first?GREEN:GREY}"/>`;
+  }).join("");
+  svg+=`<path d="M0 ${base}H440" stroke="${INK}" stroke-width="2"/>
+    <path d="M0 ${top}H440" stroke="${GREEN}" stroke-width="3" ${diff?"":'opacity="0"'}/>
+    <text x="0" y="${base+28}" font-size="19" fill="${INK}">最佳值 ${fmt(d.optimum)}</text>
+    <text x="440" y="${base+28}" font-size="19" fill="${GREEN}" font-weight="700" text-anchor="end">${diff?"↕ 多 "+fmt(diff)+" 閘":"✓ 找到最佳值"}</text>`;
+  $(id).innerHTML=`<svg viewBox="0 0 440 345" role="img" aria-label="${label(method)}，試 ${b} 條，最少 ${best} 個 AND 閘，比最佳值多 ${diff} 個">${svg}</svg>`;
+  $(id).querySelectorAll("rect").forEach(el=>{
+    const i=+el.dataset.i, [recipe,y]=all[i];
+    el.onmousemove=el.onclick=e=>tip(e,`第 ${i+1} 條　流程 #${recipe}　${fmt(y)} 閘`);
+    el.onmouseleave=hideTip;
   });
-  all[all.length-1].onclick();
+  $(id+"Score").innerHTML=`<b>${fmt(best)}</b><strong>${diff?"+"+(100*diff/d.optimum).toFixed(3)+"%":"0%"}</strong>`;
 }
-
-const cache=new Map();
-function explain(step,i){
-  const d=step.changes[0];
-  const proportion=x=>(100*x).toFixed(3)+"%";
-  let message="訓練集加權平均名次比例為 "+proportion(step.score)+"，依比例由低到高排第 "+(i+1)+"。";
-  if(step.complementary){
-    message="互補增益為 "+step.gain.toFixed(6)+"。";
-    if(step.gain>0){
-      message+="貢獻最大的是 "+d.name+"（權重 "+proportion(d.w)+"），其最佳名次比例由 "+
-        proportion(d.before)+" 降至 "+proportion(d.r)+"。";
-      if(i===0)message+="第一步的起始比例設為 100%。";
-    }else message+="其餘流程都無法再提升訓練集表現，改以加權平均名次破同分。";
-  }
-  $("reason").textContent=message+"瀏覽器只用 14 個訓練電路的名次及權重重算，結果與 Python 清單相符。";
-}
-
 function replay(){
-  const n=$("design").value,m=$("methodChoice").value,b=+$("budget").value;
-  const ref=weights.filter(r=>r[0]===n&&r[1]===m);
-  const key=n+"/"+m;
-  if(!cache.has(key))cache.set(key,rankRecipes(window.STUDY.halfRanks,ref,m.endsWith("cover")));
-  const plan=cache.get(key);
-  const d=examples[n],f=d.features,rows=d.choices[m].slice(0,b),low=best(d,m,b);
-  if(plan.some((step,i)=>step.id!==d.choices[m][i][0])){
-    $("reason").textContent="重算結果與紀錄不符，請確認資料版本。";
-    throw new Error("Ranking mismatch: "+key);
-  }
-  $("b").textContent=b+" / 20";
-  $("step").disabled=b===20;
-  $("score").innerHTML=[["目前最佳 AND",fmt(low)],["全庫最低",fmt(d.optimum)],["相對差距",pct(gap(d,m,b))]]
-    .map(([label,value])=>`<div>${label}<span class="value">${value}</span></div>`).join("");
-  const max=Math.max(1,...rows.map(r=>r[1]-d.optimum));
-  $("steps").innerHTML=rows.map(([id,y],i)=>`<button class="${y===low?"best":""}" title="#${id} · ${fmt(y)} AND" aria-label="第 ${i+1} 次，${y} 個閘"><span style="height:${6+128*(y-d.optimum)/max}px"></span>${i+1}</button>`).join("");
-  const buttons=[...$("steps").children];
-  buttons.forEach((el,i)=>el.onclick=()=>{
-    buttons.forEach(item=>item.setAttribute("aria-pressed",item===el));
-    const [id,y,seq]=rows[i];
-    explain(plan[i],i);
-    $("ops").innerHTML=`第 ${i+1} 次　<strong>#${id}</strong>　${fmt(y)} 個 AND 閘<code>${seq.join(" ")}</code><div class="muted">上列為 20 步操作碼（0 至 6），由左至右執行。</div>`;
-  });
-  buttons[b-1].onclick();
-  $("circuit").textContent=n+" 的初始圖";
-  $("features").innerHTML=[["頂點",fmt(f.nodes)],["邊",fmt(f.edges)],["最長路徑",f.depth+" 條邊"],["分支 AND 比例",(100*f.branch_share).toFixed(2)+"%"],["反相邊比例",(100*f.inversion_share).toFixed(2)+"%"]]
-      .map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join("");
-  ref.sort((a,b)=>b[3]-a[3]);
-  $("weights").innerHTML=ref[0][3]===ref.at(-1)[3]?"14 個訓練電路各占 1/14":ref.slice(0,3).map(r=>`<div class="weight" style="--w:${100*r[3]/ref[0][3]}%"><span>${r[2]}</span>${(100*r[3]).toFixed(2)}%</div>`).join("");
-  schematic(n,d.cone);
+  const d=examples[$("design").value], b=+$("budget").value;
+  $("b").textContent=b;
+  $("facts").innerHTML=[["gates","原始 AND 閘數",fmt(d.gates)],["goal","最佳值",fmt(d.optimum)],["path","最長路徑",d.depth+" 條邊"]]
+    .map(([icon,name,value])=>`<div><svg viewBox="0 0 52 52" aria-hidden="true">${icons[icon]}</svg><span>${name}</span><b>${value}</b></div>`).join("");
+  plot("left",$("leftMethod").value,b);
+  plot("right",$("rightMethod").value,b);
 }
-function choose(n,b){
-  $("design").value=n;
-  $("budget").value=b;
-  $("methodChoice").value="cover";
+designs.forEach(n=>$("design").append(new Option(n,n)));
+for(const id of ["leftMethod","rightMethod"]){
+  Object.keys(methods).filter(m=>["full","remove","baseline"].includes(methods[m].group)&&m!=="random")
+    .forEach(m=>$(id).append(new Option(label(m),m)));
+}
+$("design").value="jpeg";
+$("leftMethod").value="full";
+$("rightMethod").value="no_graph";
+let timer;
+function stop(){clearInterval(timer);timer=null;$("play").textContent="▶ 播放"}
+$("play").onclick=()=>{
+  if(timer)return stop();
+  const end=10;
+  $("budget").value=1;
   replay();
-}
-["design","methodChoice","budget"].forEach(id=>$(id).oninput=replay);
-$("step").onclick=()=>{$("budget").stepUp();replay()};
-document.querySelectorAll("[data-case]").forEach(el=>el.onclick=()=>{
-  choose(el.dataset.case,el.dataset.case==="aes_xcrypt"?8:10);
-  location.hash="demo";
-  $("demo").scrollIntoView();
-});
+  $("play").textContent="❚❚ 暫停";
+  timer=setInterval(()=>{$("budget").stepUp();replay();if(+$("budget").value>=end)stop()},700);
+};
+["design","leftMethod","rightMethod","budget"].forEach(id=>$(id).oninput=()=>{stop();replay()});
 
-function chart(){
-  const colors={random:"#687875",graph:"#bc5227",plain_cover:"#6551ae",cover:"#00735a"};
-  const X=i=>60+520*i/19,Y=v=>292-212*v;
-  let svg="";
-  for(const v of [0,.3,.6,.9,1.2]){
-    svg+=`<path d="M60 ${Y(v)}H580" stroke="#ccd8d1"/><text x="50" y="${Y(v)+5}" text-anchor="end">${v}%</text>`;
-  }
-  for(const b of [1,5,10,15,20]){
-    svg+=`<text x="${X(b-1)}" y="318" text-anchor="middle">${b}</text>`;
-  }
-  svg+='<text x="320" y="349" text-anchor="middle">查詢次數</text>';
-  for(const [m,c] of Object.entries(colors)){
-    svg+=`<polyline points="${curves[m].map((v,i)=>X(i)+","+Y(v)).join(" ")}" fill="none" stroke="${c}" stroke-width="3.5" stroke-dasharray="${m==="random"?"7 6":"none"}"/>`;
-    svg+=curves[m].map((v,i)=>`<circle cx="${X(i)}" cy="${Y(v)}" r="3" fill="${c}"><title>${names[m]}，${i+1} 次，${pct(v)}</title></circle>`).join("");
-    $("legend").innerHTML+=`<span><i style="background:${c}"></i>${names[m]}</span>`;
-  }
-  $("chart").innerHTML=`<svg role="img" aria-label="各方法隨查詢次數增加的平均差距，完整數值見指標彙總 CSV" viewBox="0 0 610 365" fill="#314d46">${svg}</svg>`;
-  const val=Object.keys(examples).filter(n=>examples[n].role==="val");
-  $("summary").innerHTML=Object.keys(names).map(m=>{
-    const mean=val.reduce((s,n)=>s+(m==="random"?random[n][9]:gap(examples[n],m,10)),0)/val.length;
-    return `<tr class="${m==="cover"?"highlight":""}"><td>${names[m]}</td><td>${pct(mean)}</td><td>${pct(curves[m][9])}</td></tr>`;
+// ---- Illustrations ----
+// 150 dots stand for the 1,500 recipes. Ten are picked.
+{
+  const picked=new Set([8,21,37,52,66,79,94,108,121,139]);
+  $("dots").innerHTML=Array.from({length:150},(_,i)=>{
+    const on=picked.has(i);
+    return `<circle cx="${368+(i%15)*16}" cy="${48+Math.floor(i/15)*16}" r="${on?7:4}" fill="${on?GREEN:GREY}"/>`;
   }).join("");
+  const rows=["023434","023104"];
+  $("icon2").innerHTML=rows.map((r,y)=>[...r].map((c,i)=>{
+    const same=c===rows[1-y][i];
+    return `<rect x="${12+i*30}" y="${22+y*48}" width="26" height="38" rx="3" fill="${same?GREEN:"#fff"}" stroke="${same?GREEN:GREY}" stroke-width="3"/>`;
+  }).join("")).join("");
 }
-function compare(){
-  const m=$("compare").value,b=+$("limit").value;
-  $("base").textContent=names[m];
-  let wins=0,losses=0;
-  $("byDesign").innerHTML=designs.map(n=>{
-    const d=examples[n],a=best(d,m,b),z=best(d,"cover",b),delta=z-a;
-    wins+=delta<0;losses+=delta>0;
-    return `<tr><td><button class="inline">${n}</button></td><td>${fmt(d.optimum)}</td><td>${fmt(a)}</td><td>${fmt(z)}</td><td class="${delta<0?"good":delta>0?"bad":""}">${delta>0?"+":""}${delta}</td><td>${pct(gap(d,"cover",b))}</td></tr>`;
-  }).join("");
-  $("byDesign").querySelectorAll("button").forEach(btn=>btn.onclick=()=>{choose(btn.textContent,b);location.hash="demo"});
-  $("tally").textContent=`圖加權互補法在 ${b} 次查詢下，對${names[m]}為 ${wins} 勝、${designs.length-wins-losses} 平、${losses} 負。`;
+// The real subgraph of jpeg around its longest path: each source is drawn once.
+{
+  const nodes=new Map(), edges=[];
+  (function walk([id,,depth,,children]){
+    if(nodes.has(id))return;
+    nodes.set(id,{depth});
+    children.forEach(([inv,child])=>{edges.push([child[0],id,inv]);walk(child)});
+  })(examples.jpeg.cone);
+  const depths=[...new Set([...nodes.values()].map(n=>n.depth))].sort((a,b)=>a-b);
+  depths.forEach((depth,x)=>{
+    const column=[...nodes.values()].filter(n=>n.depth===depth);
+    column.forEach((n,i)=>{n.x=45+x*(670/(depths.length-1));n.y=column.length>1?60+i*180:[190,110,190,110,60,190,150,150][x]??150});
+  });
+  const longest=new Set();
+  let at=examples.jpeg.cone[0];
+  for(let from;(from=edges.filter(e=>e[1]===at).sort((a,b)=>nodes.get(b[0]).depth-nodes.get(a[0]).depth)[0]);at=from[0])longest.add(from);
+  $("cone").innerHTML=`<svg viewBox="0 0 760 300" role="img" aria-label="jpeg 的局部電路圖，數字為深度，綠線為最長路徑">
+    ${edges.map(e=>{const a=nodes.get(e[0]),z=nodes.get(e[1]),on=longest.has(e);
+      return `<path d="M${a.x} ${a.y}L${z.x} ${z.y}" stroke="${on?GREEN:GREY}" stroke-width="${on?6:3}"/>`}).join("")}
+    ${[...nodes].map(([id,n])=>{const on=[...longest].some(e=>e[0]===id||e[1]===id);
+      return `<circle cx="${n.x}" cy="${n.y}" r="25" fill="${on?GREEN:"#fff"}" stroke="${on?GREEN:INK}" stroke-width="3"/><text x="${n.x}" y="${n.y+7}" font-size="20" font-weight="700" text-anchor="middle" fill="${on?"#fff":INK}">${n.depth}</text>`}).join("")}<text x="20" y="285" font-size="20" fill="#555">訊號方向 →</text></svg>`;
 }
-$("compare").onchange=$("limit").onchange=compare;
-choose("aes_xcrypt",10);
-chart();
-compare();
+
+// ---- 03 results ----
+const lines = [["random","#8a8a8a","7 7"],["rank","#2a78d6",""],["size_rank","#eb6834",""],
+               ["graph_rank","#4a3aa7",""],["unsigned_rank","#eda100","3 6"],["full",GREEN,""]];
+{
+  const X=i=>62+900*i/19, Y=v=>390-300*v;
+  let svg=[0,.4,.8,1.2].map(v=>`<path d="M62 ${Y(v)}H962" stroke="#e3e3e3"/><text x="50" y="${Y(v)+7}" text-anchor="end">${v}%</text>`).join("");
+  svg+=[1,5,10,15,20].map(b=>`<text x="${X(b-1)}" y="424" text-anchor="middle">${b}</text>`).join("")+'<text x="512" y="460" text-anchor="middle">試幾條流程</text>';
+  svg+='<path id="cross" stroke="#191919" opacity="0"/>';
+  for(const [m,color,dash] of lines){
+    svg+=`<polyline points="${means.test[m].map((v,i)=>X(i)+","+Y(v)).join(" ")}" fill="none" stroke="${color}" stroke-width="${m==="full"?6:3}" stroke-dasharray="${dash}" stroke-linejoin="round"/>`;
+  }
+  $("legend").innerHTML=lines.slice().reverse().map(([m,color,dash])=>`<span><svg viewBox="0 0 34 10"><path d="M0 5H34" stroke="${color}" stroke-width="${m==="full"?6:3}" stroke-dasharray="${dash}"/></svg>${m==="full"?`<b>${label(m)}</b>`:label(m)}</span>`).join("");
+  $("chart").innerHTML=`<svg viewBox="0 0 980 470" font-size="19" fill="#555" role="img" aria-label="九個測試電路的平均距離最佳解百分比，隨試的流程數下降">${svg}</svg>`;
+  const el=$("chart").firstChild;
+  el.onmousemove=e=>{
+    const box=el.getBoundingClientRect(), i=Math.max(0,Math.min(19,Math.round(((e.clientX-box.left)*980/box.width-62)*19/900)));
+    $("cross").setAttribute("d",`M${X(i)} 30V390`);
+    $("cross").setAttribute("opacity",.4);
+    tip(e,"");
+    $("tip").innerHTML=`<b>試 ${i+1} 條</b><br>`+lines.slice().reverse().map(([m])=>`${label(m)}　${pct(means.test[m][i])}`).join("<br>");
+    $("tip").style.left=Math.min(e.clientX+18,innerWidth-$("tip").offsetWidth-10)+"px";
+  };
+  el.onmouseleave=()=>{hideTip();$("cross").setAttribute("opacity",0)};
+}
+function table(id,head,keys,cells){
+  const at=(s,m)=>means[s][m][9], low=s=>Math.min(...keys.map(m=>at(s,m)));
+  const num=(s,m)=>`<td class="num ${at(s,m)===low(s)?"best":""}">${pct(at(s,m))}</td>`;
+  $(id).innerHTML=`<thead><tr>${head}<th class="num">驗證</th><th class="num">測試</th></tr></thead><tbody>`+
+    keys.map(m=>`<tr class="${m==="full"?"ours":""}">${cells(m)}${num("val",m)}${num("test",m)}</tr>`).join("")+"</tbody>";
+}
+const parts=[["no_graph","電路<br>加權"],["no_neighbor","流程<br>近鄰"],["no_emphasis","前段<br>強調"],["no_cover","互補<br>選擇"]];
+table("ablation",parts.map(p=>`<th>${p[1]}</th>`).join(""),["no_graph","no_neighbor","no_emphasis","no_cover","full"],
+  m=>parts.map(([key,name])=>key===m?`<td class="no" aria-label="沒有${name.replace("<br>","")}">✗</td>`:'<td class="yes" aria-label="有">✓</td>').join(""));
+table("baseline","<th>方法</th>",["random","rank","size_rank","graph_rank","unsigned_rank","full"],m=>`<td>${label(m)}</td>`);
+
+// ---- 04 failures: how many more gates than the optimum ----
+{
+  const over=(n,m)=>Math.min(...examples[n].choices[m].slice(0,10).map(r=>r[1]))-examples[n].optimum;
+  const bars=(n,other)=>{
+    const values=[["full",over(n,"full")],[other,over(n,other)]], max=Math.max(...values.map(v=>v[1]));
+    return `<svg viewBox="0 0 440 130" role="img" aria-label="${values.map(([m,v])=>label(m)+"多 "+v+" 閘").join("，")}">`+values.map(([m,v],i)=>
+      `<text x="0" y="${22+i*66}" font-size="19" fill="#555">${label(m)}</text><rect x="0" y="${32+i*66}" width="${Math.max(300*v/max,4)}" height="22" rx="3" fill="${i?GREEN:INK}"/><text x="${Math.max(300*v/max,4)+12}" y="${50+i*66}" font-size="21" font-weight="700" fill="${INK}">${v?"多 "+v+" 閘":"命中最佳值"}</text>`).join("")+"</svg>";
+  };
+  $("cases").innerHTML=[["aes_secworks","no_graph","最佳流程排在第 13 條，十條內沒試到。"],["tinyRocket","rank","最佳流程平均名次第一，卻沒有被挑中。"]]
+    .map(([n,m,text])=>`<div><h3>${n}</h3>${bars(n,m)}<p>${text}</p></div>`).join("");
+}
+replay();
