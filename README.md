@@ -6,7 +6,7 @@
 
 本研究結合電路結構、流程操作順序與歷史合成紀錄，事先選出十條優勢互補的流程。**在 9 個測試電路上，平均相對差距為 0.2428%，約為隨機抽樣 0.4974% 的一半，且 9 個電路全部優於隨機期望。** 逐一移除模組的對照顯示，互補選擇的幫助最一致；移除電路加權後驗證集變差，測試集卻略好（0.2286%），因此結構相似的假設只得到部分支持。
 
-[推薦程式](sequence.py) · [方法與完整實驗](EXPERIMENT.md) · [展示頁](https://jeffhome5370.github.io/graph_test/) · [簡報](presentation/OpenABC-D-期末報告.pptx) · [AI 使用紀錄](docs/ai.md)
+[推薦程式](sequence.py) · [方法與完整實驗](EXPERIMENT.md) · [展示頁](https://jeffhome5370.github.io/graph_test/) · [簡報](presentation/OpenABC-D-期末報告-30分鐘.pptx) · [AI 使用紀錄](docs/ai.md)
 
 ## 方法：四個模組
 
