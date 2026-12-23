@@ -140,8 +140,8 @@ function table(id,head,keys,cells){
   $(id).innerHTML=`<thead><tr>${head}<th class="num">驗證</th><th class="num">測試</th></tr></thead><tbody>`+
     keys.map(m=>`<tr class="${m==="full"?"ours":""}">${cells(m)}${num("val",m)}${num("test",m)}</tr>`).join("")+"</tbody>";
 }
-const parts=[["no_graph","電路<br>加權"],["no_neighbor","流程<br>近鄰"],["no_emphasis","前段<br>強調"],["no_cover","互補<br>選擇"]];
-table("ablation",parts.map(p=>`<th>${p[1]}</th>`).join(""),["no_graph","no_neighbor","no_emphasis","no_cover","full"],
+const parts=[["no_graph","電路<br>加權"],["no_emphasis","前段<br>強調"],["no_neighbor","流程<br>近鄰"],["no_cover","互補<br>選擇"]];
+table("ablation",parts.map(p=>`<th>${p[1]}</th>`).join(""),["no_graph","no_emphasis","no_neighbor","no_cover","full"],
   m=>parts.map(([key,name])=>key===m?`<td class="no" aria-label="沒有${name.replace("<br>","")}">✗</td>`:'<td class="yes" aria-label="有">✓</td>').join(""));
 table("baseline","<th>方法</th>",["random","rank","size_rank","graph_rank","unsigned_rank","full"],m=>`<td>${label(m)}</td>`);
 

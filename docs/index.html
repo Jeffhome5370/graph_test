@@ -36,10 +36,10 @@
 <div class="modules">
 <article><svg viewBox="0 0 200 130" id="icon1" aria-hidden="true"><g stroke="#191919" stroke-width="3"><path d="M25 35L65 65M25 95L65 65M135 35L175 65M135 95L175 65"/><g fill="#fff"><circle cx="25" cy="35" r="11"/><circle cx="25" cy="95" r="11"/><circle cx="135" cy="35" r="11"/><circle cx="135" cy="95" r="11"/></g><g fill="#1a8917" stroke="#1a8917"><circle cx="65" cy="65" r="11"/><circle cx="175" cy="65" r="11"/></g></g><path d="M88 58h24M88 72h24" stroke="#1a8917" stroke-width="5" stroke-linecap="round"/></svg>
 <h3>電路加權</h3><p>結構越像的電路，經驗越重要</p></article>
-<article><svg viewBox="0 0 200 130" id="icon2" aria-hidden="true"></svg>
-<h3>流程近鄰</h3><p>步驟相似的流程，互相參考</p></article>
 <article><svg viewBox="0 0 200 130" id="icon3" aria-hidden="true"><g><rect x="28" y="12" width="26" height="103" fill="#1a8917"/><rect x="64" y="62" width="26" height="53" fill="#1a8917"/><rect x="100" y="94" width="26" height="21" fill="#c9c9c9"/><rect x="136" y="103" width="26" height="12" fill="#c9c9c9"/></g><path d="M18 116h160" stroke="#191919" stroke-width="3"/></svg>
 <h3>前段強調</h3><p>名次越前面，分數拉得越開</p></article>
+<article><svg viewBox="0 0 200 130" id="icon2" aria-hidden="true"></svg>
+<h3>流程近鄰</h3><p>步驟相似的流程，互相參考</p></article>
 <article><svg viewBox="0 0 200 130" id="icon4" aria-hidden="true"><g stroke="#fff" stroke-width="3"><path d="M100 65V12A53 53 0 0 1 146 91.500z" fill="#1a8917"/><path d="M100 65L146 91.500A53 53 0 0 1 54 91.500z" fill="#191919"/><path d="M100 65L54 91.500A53 53 0 0 1 100 12z" fill="#c9c9c9"/></g></svg>
 <h3>互補選擇</h3><p>每次挑最能補足弱點的流程</p></article>
 </div>
@@ -49,8 +49,8 @@
 <ul><li>規模：頂點數的對數</li><li>端點：輸入占比、輸出占比</li><li>分支：扇出至少為 2 的 AND 占比</li><li>深度：最長路徑的對數、AND 平均深度除以最長路徑</li><li>反相：反相邊占比、兩個輸入都反相的 AND 占比</li></ul>
 <p><b>深度</b>　d(v) = 1 + max d(u)，u 是送訊號給 v 的頂點，輸入端為 0。</p>
 <p><b>電路權重</b>　與 1 / (1 + D)² 成正比，D 是八個特徵標準化後的平均平方距離。</p>
-<p><b>流程近鄰</b>　逐位比較 20 個步驟，連向最相似的 20 條流程，效用取自身與鄰居平均各一半。</p>
 <p><b>效用</b>　0.25(1 − r) + 0.75 exp(−r / 0.03)，r 是流程在該電路的名次比例。</p>
+<p><b>流程近鄰</b>　逐位比較 20 個步驟，連向最相似的 20 條流程，效用取自身與鄰居平均各一半。</p>
 <p><b>互補增益</b>　Σ 權重 × max(0, 新流程效用 − 清單目前最高效用)。</p></details>
 </section>
 
